@@ -1,35 +1,119 @@
-IoT Lab Package v2
-==================
+# Arquitetura de Segurança Blockchain + IoT
 
-- gateway.py com parâmetros mais permissivos para dispositivos legítimos:
-  DEFAULT_RATE=2.0, DEFAULT_CAPACITY=4.0, RL_ESCALATE=10, BLOCK_DURATION=120
-- Cooldown dos rl_hits (COOL_DOWN=30s): se o dispositivo fica comportado, o contador zera.
-- Grace period (GRACE_SECONDS=15): nos primeiros segundos do device, não penaliza picos de arranque.
-- Endpoints administrativos:
-  * POST /admin/reset            -> limpa flags e buckets
-  * POST /admin/unblock/<dev_id> -> desbloqueia um device específico
-  * GET  /status                 -> estado dos devices
-- attack_sim_profiled.py: ataca IDs definidos ("dev-0", "dev-1", ...), útil para demonstrar 403 rapidamente.
+Este repositório contém uma arquitetura funcional para **mitigação de ataques em redes IoT** utilizando:
 
-Como usar (Windows PowerShell):
-1) Extraia o zip em C:\Users\Ítalo\iot_lab_v2 (ou pasta de sua preferência).
-2) Crie e ative venv, instale requisitos:
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-3) Em três janelas separadas:
-   python ledger.py
-   python server.py
-   python gateway.py
-4) Em outra janela:
-   python device_sim.py
-5) Para demonstrar ataque:
-   # perfis definidos (dev-0..4)
-   python attack_sim_profiled.py
-   # ou o burst genérico
-   python attack_sim.py
+* **Gateway de Segurança** com autenticação + controle dinâmico de requisições
+* **Ledger Blockchain (permissionado simplificado)** para registro imutável de incidentes
+* **Backend Web** para receber dados dos dispositivos
+* **Simuladores de dispositivos legítimos e atacantes** para testes de carga e defesa
 
-Dicas:
-- Para limpar estado sem reiniciar: curl -X POST http://127.0.0.1:5000/admin/reset
-- Para desbloquear um device específico: curl -X POST http://127.0.0.1:5000/admin/unblock/dev-0
-- Para ver estado: curl http://127.0.0.1:5000/status
+A proposta permite **detectar, limitar e bloquear** tráfego malicioso em tempo real, mantendo **dispositivos legítimos operando normalmente**.
+
+---
+
+## 🧱 Componentes do Sistema
+
+| Componente                                 | Porta | Descrição                                                           |
+| ------------------------------------------ | ----- | ------------------------------------------------------------------- |
+| `ledger.py`                                | 5001  | Ledger permissionado simplificado (SQLite + hash encadeado)         |
+| `gateway.py`                               | 5000  | Gateway de segurança (autenticação, rate limit, bloqueio)           |
+| `server.py`                                | 5002  | Backend de aplicação que recebe os dados válidos                    |
+| `device_sim.py`                            | -     | Simulador de dispositivos IoT legítimos                             |
+| `attack_sim.py` / `attack_sim_profiled.py` | -     | Simuladores de ataque DoS/DDoS                                      |
+| `analyze_gateway.py`                       | -     | Gera CSVs + gráficos (RPS, códigos HTTP) a partir do log do gateway |
+
+---
+
+## 🔐 Fluxo de Operação
+
+1. Dispositivos se **registram** no ledger (com ID + chave secreta)
+2. Enviam dados para o **Gateway**, assinando com **HMAC-SHA256**
+3. Gateway valida:
+
+   * Autorização no ledger
+   * Assinatura HMAC
+   * Estado de bloqueio
+4. Aplica **GRACE** (tolerância inicial), **Token Bucket** (rate limiting) e **Escalonamento** para bloqueio
+5. Encaminha dados válidos ao backend
+6. Registra incidentes (falhas, abuso, bloqueio, DoS) no **ledger imutável**
+
+---
+
+## ⚙️ Parâmetros Importantes no Gateway
+
+| Param              | Significado                                                  |
+| ------------------ | ------------------------------------------------------------ |
+| `GRACE_SECONDS`    | Janela inicial sem rate limit (evita falso positivo em boot) |
+| `DEFAULT_RATE`     | Requisições permitidas por segundo (por device)              |
+| `DEFAULT_CAPACITY` | Pico tolerado (burst) antes de limitar                       |
+| `RL_ESCALATE`      | Número de excessos necessários para bloquear                 |
+| `BLOCK_DURATION`   | Tempo de bloqueio após detecção de ataque                    |
+
+---
+
+## ▶️ Como Executar
+
+### 1) Iniciar Ledger + Gateway + Backend
+
+```bash
+python ledger.py
+python gateway.py *> gateway.log
+python server.py
+```
+
+### 2) Rodar Dispositivos Legítimos
+
+```bash
+python device_sim.py
+```
+
+### 3) Rodar Ataque (opcional)
+
+```bash
+python attack_sim.py
+```
+
+### 4) Analisar Resultados
+
+```bash
+python analyze_gateway.py gateway.log
+```
+
+Saídas geradas:
+
+* `raw_requests.csv`
+* `agg_per_second.csv`
+* `plot_rps.png`
+* `plot_codes_per_sec.png`
+
+---
+
+## 📊 Cenários Recomendados para Avaliação
+
+| Cenário       | Descrição                     | Resultado Esperado                                 |
+| ------------- | ----------------------------- | -------------------------------------------------- |
+| Normal        | Apenas `device_sim.py`        | Baixo RTT, 200 OK estável                          |
+| Sob Ataque    | Executar `attack_sim.py`      | Elevação de 429 + bloqueios 403                    |
+| Com Mitigação | Ajustar parâmetros do gateway | Menor impacto no backend e legitimidade preservada |
+
+---
+
+## 📡 Extensões Possíveis
+
+* Integração com **Hyperledger Fabric** ao invés de SQLite
+* Rate-limiting **dinâmico adaptativo** (baseado em anomalias)
+* Modelos de **detecção por ML** no gateway
+
+---
+
+## 🧑‍💻 Autor / Mestrado
+
+Este projeto faz parte do trabalho de pesquisa sobre **Arquitetura de Segurança Baseada em Blockchain para Mitigação de Ataques em Redes IoT em Cidades Inteligentes**.
+
+Universidade Federal de Sergipe — UFS
+
+---
+
+## 📄 Licença
+
+Uso acadêmico e educacional permitido.
