@@ -1,14 +1,16 @@
-# device_sim.py
+
+# device_sim.py — simula N devices legítimos
 import requests, time, threading
 from utils import sign_message
 
 GATEWAY = 'http://127.0.0.1:5000/ingest'
 LEDGER = 'http://127.0.0.1:5001'
 
-N = 10
+N = 10 # nº de devices
 INTERVAL = 1.0  # 1 req/s por device
 
 def register_device(dev_id, key):
+    """Registra o device no ledger para ser aceito pelo gateway."""
     try:
         requests.post(f'{LEDGER}/register_device', json={'id': dev_id, 'key': key}, timeout=2)
     except Exception as e:

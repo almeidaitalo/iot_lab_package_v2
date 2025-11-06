@@ -1,4 +1,9 @@
-# ledger.py - mock permissioned ledger
+# ledger.py — ledger baseado em SQLite + Flask
+# Tabelas:
+# - devices(id, key, authorized)
+# - incidents(id, device_id, ts, data, prev_hash, hash)
+# Encadeia hash (prev_hash -> hash) para imutabilidade simples (prova de integridade).
+
 from flask import Flask, request, jsonify
 import sqlite3, time, hashlib, json
 

@@ -1,13 +1,13 @@
-# attack_sim.py - burst genérico (lab)
+# attack_sim.py — gera burst de tráfego (pode usar IDs legítimos)
 import requests, time, threading
 from utils import sign_message
 
 GATEWAY = 'http://127.0.0.1:5000/ingest'
 LEDGER = 'http://127.0.0.1:5001'
 
-ATTACKERS = 5
-BURST_RATE = 0.005   # mais intenso
-BURST_DURATION = 25  # mais longo
+ATTACKERS = 5  # nº de threads "atacantes"
+BURST_RATE = 0.005   # intervalo entre envios (menor = mais agressivo)
+BURST_DURATION = 25  # duração do ataque (s)
 
 def attack_worker(dev_id, key):
     end = time.time() + BURST_DURATION
@@ -26,7 +26,7 @@ def attack_worker(dev_id, key):
 
 if __name__ == '__main__':
     for i in range(ATTACKERS):
-        dev_id = f"dev-{i}"     # simula comprometidos reais
+        dev_id = f"dev-{i}"     # reusa IDs válidos -> força RL/bloqueio
         key = f"key-{i}"
         t = threading.Thread(target=attack_worker, args=(dev_id, key), daemon=True)
         t.start()
