@@ -1,6 +1,6 @@
 IoT Lab Package v2
 ==================
-Novidades nesta versão:
+
 - gateway.py com parâmetros mais permissivos para dispositivos legítimos:
   DEFAULT_RATE=2.0, DEFAULT_CAPACITY=4.0, RL_ESCALATE=10, BLOCK_DURATION=120
 - Cooldown dos rl_hits (COOL_DOWN=30s): se o dispositivo fica comportado, o contador zera.
