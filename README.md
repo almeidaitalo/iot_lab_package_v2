@@ -110,7 +110,7 @@ Saídas geradas:
 
 Este projeto faz parte do trabalho de pesquisa sobre **Arquitetura de Segurança Baseada em Blockchain para Mitigação de Ataques em Redes IoT em Cidades Inteligentes**.
 
-Universidade Federal de Sergipe — UFS
+Universidade Federal de Sergipe - UFS
 
 ---
 
